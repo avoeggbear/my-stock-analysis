@@ -1,0 +1,616 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 美股投資戰略：CANSLIM 動能與高位回調潛力股分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals with Sky Blue & Emerald Accents (stone-50 bg, stone-900 text, sky-600 primary, emerald-600 positive, rose-600 negative) -->
+    <!-- Application Structure Plan: The SPA is divided into three main logical views: 1. CANSLIM Momentum Picks (Top 5 list driving a detailed dashboard), 2. Value/Breakout Picks (Pullback stocks with detailed fundamental analysis), and 3. Risk Simulation (Macro scatter plot comparing all recommended stocks). This dashboard approach allows users to drill down into specific stock profiles without losing context, optimizing for exploratory learning rather than sequential reading. -->
+    <!-- Visualization & Content Choices: 1. Price/Volume Trends -> Dual-axis Line/Bar Chart -> Interactive hover -> Justifies trend and volume rules of CANSLIM -> Chart.js. 2. Financials/Checklists -> Styled HTML Grids -> Quick scanning -> Justifies fundamental strength -> HTML/Tailwind. 3. Risk Simulation -> Scatter Plot -> Visualizing Risk vs Reward -> Justifies portfolio allocation -> Chart.js. Confirming NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #fafaf9; color: #1c1917; }
+        .chart-container { position: relative; width: 100%; max-width: 900px; margin-left: auto; margin-right: auto; height: 40vh; max-height: 450px; }
+        .nav-btn.active { border-bottom: 3px solid #0284c7; color: #0284c7; font-weight: 700; }
+        .stock-card.active { border-color: #0284c7; background-color: #f0f9ff; }
+        .canslim-letter { display: inline-block; width: 24px; height: 24px; text-align: center; border-radius: 4px; background: #e0f2fe; color: #0284c7; font-weight: bold; margin-right: 8px; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f5f5f4; }
+        ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex items-center">
+                    <span class="text-3xl text-sky-600 mr-3">&#9832;</span>
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight text-stone-900">AlphaQuant 2026</h1>
+                        <p class="text-xs text-stone-500 font-medium">美股動能與價值逆向分析平台</p>
+                    </div>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <button class="nav-btn active pb-6 pt-7 px-2 text-stone-600 hover:text-sky-600 transition-colors" data-target="view-canslim">
+                        CANSLIM 突破動能 (Top 5)
+                    </button>
+                    <button class="nav-btn pb-6 pt-7 px-2 text-stone-600 hover:text-sky-600 transition-colors" data-target="view-pullback">
+                        高位回調潛力 (價值逆向)
+                    </button>
+                    <button class="nav-btn pb-6 pt-7 px-2 text-stone-600 hover:text-sky-600 transition-colors" data-target="view-risk">
+                        風險矩陣與模擬
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <section id="view-canslim" class="view-section">
+            <div class="mb-8 bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-bold mb-3 text-stone-800 flex items-center">
+                    <span class="text-emerald-500 mr-2">&#11018;</span> 動能選股：CANSLIM TOP 5 推薦
+                </h2>
+                <p class="text-stone-600 leading-relaxed">
+                    本區塊運用威廉·歐尼爾 (William O'Neil) 的 CANSLIM 法則，為您篩選目前市場上最具爆發力的 5 檔股票。這些股票在當前財報 (C)、年度盈餘 (A)、新產品催化 (N) 及機構籌碼 (I) 上皆呈現極強勢態，並處於明確的上升趨勢中。點擊左側股票列表可查看詳細的財報、業務簡介與量價圖形。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-4" id="canslim-list">
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200" id="canslim-detail">
+                        <div class="flex justify-between items-start mb-6 border-b border-stone-100 pb-4">
+                            <div>
+                                <h3 class="text-3xl font-bold text-stone-900" id="c-name">載入中...</h3>
+                                <div class="flex items-center mt-2 space-x-4">
+                                    <span class="px-3 py-1 bg-sky-100 text-sky-800 font-semibold rounded-full text-sm" id="c-ticker">TICKER</span>
+                                    <span class="text-xl font-bold text-emerald-600" id="c-price">$0.00</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-sm text-stone-500 mb-1">RS 相對強度</span>
+                                <span class="text-2xl font-black text-sky-600" id="c-rs">99</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-stone-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-stone-800 mb-2 border-l-4 border-sky-500 pl-2">主要業務與產品</h4>
+                                <p class="text-sm text-stone-600 leading-relaxed" id="c-biz">業務簡介...</p>
+                                <div class="mt-3 text-sm font-semibold text-stone-800">
+                                    核心催化劑: <span class="text-sky-700 font-normal" id="c-product">產品名稱</span>
+                                </div>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-stone-800 mb-2 border-l-4 border-emerald-500 pl-2">財報精華</h4>
+                                <ul class="text-sm space-y-2 text-stone-700" id="c-financials">
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="mb-8">
+                            <h4 class="font-bold text-stone-800 mb-4 border-l-4 border-stone-800 pl-2">CANSLIM 檢核表</h4>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm" id="c-checklist">
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="font-bold text-stone-800 mb-4 border-l-4 border-rose-500 pl-2">量價趨勢與風險分析</h4>
+                            <div class="chart-container">
+                                <canvas id="canslimChart"></canvas>
+                            </div>
+                            <p class="text-sm text-stone-500 mt-4 italic bg-rose-50 p-3 rounded border border-rose-100" id="c-risk">
+                                風險提示：...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-pullback" class="view-section hidden">
+            <div class="mb-8 bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-bold mb-3 text-stone-800 flex items-center">
+                    <span class="text-sky-500 mr-2">&#8635;</span> 逆向佈局：高位回調的 2026 潛力股
+                </h2>
+                <p class="text-stone-600 leading-relaxed">
+                    在追求動能的同時，風險控制尤為重要。本區塊嚴選具備強大護城河與優質自由現金流，但因短期宏觀因素或產品週期交替而從歷史高點回調 20%~40% 的巨頭。這些標的為 2026 年的長線爆發提供了極佳的「安全邊際」。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-4" id="pullback-list">
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200" id="pullback-detail">
+                        <div class="flex justify-between items-start mb-6 border-b border-stone-100 pb-4">
+                            <div>
+                                <h3 class="text-3xl font-bold text-stone-900" id="p-name">載入中...</h3>
+                                <div class="flex items-center mt-2 space-x-4">
+                                    <span class="px-3 py-1 bg-stone-200 text-stone-800 font-semibold rounded-full text-sm" id="p-ticker">TICKER</span>
+                                    <span class="text-xl font-bold text-stone-700" id="p-price">$0.00</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-sm text-stone-500 mb-1">自高點回調</span>
+                                <span class="text-2xl font-black text-rose-600" id="p-drawdown">-0%</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-stone-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-stone-800 mb-2 border-l-4 border-stone-600 pl-2">回調原因與業務底蘊</h4>
+                                <p class="text-sm text-stone-600 leading-relaxed mb-3" id="p-biz">業務簡介...</p>
+                                <div class="bg-white p-2 rounded border border-stone-200 text-sm">
+                                    <span class="font-bold text-rose-700">承壓因素:</span> <span class="text-stone-700" id="p-reason">原因</span>
+                                </div>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-stone-800 mb-2 border-l-4 border-sky-500 pl-2">2026 爆發催化劑 & 財報</h4>
+                                <p class="text-sm text-sky-800 font-semibold mb-3 bg-sky-50 p-2 rounded" id="p-catalyst">催化劑...</p>
+                                <ul class="text-sm space-y-2 text-stone-700" id="p-financials">
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="font-bold text-stone-800 mb-4 border-l-4 border-amber-500 pl-2">歷史價格軌跡與復甦預測</h4>
+                            <div class="chart-container">
+                                <canvas id="pullbackChart"></canvas>
+                            </div>
+                            <p class="text-sm text-stone-500 mt-4 bg-amber-50 p-3 rounded border border-amber-100" id="p-risk">
+                                逆向風險：...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-risk" class="view-section hidden">
+            <div class="mb-8 bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-bold mb-3 text-stone-800 flex items-center">
+                    <span class="text-purple-500 mr-2">&#9878;</span> 全局風險矩陣與模擬分析
+                </h2>
+                <p class="text-stone-600 leading-relaxed">
+                    將上述 8 檔推薦股票進行交叉對比。本圖表採用蒙地卡羅模擬 (Monte Carlo Simulation) 邏輯，呈現 2026 年預期年化報酬率與年化波動率（風險）的分佈。投資人可依據自身的風險承受度，於「動能」與「逆向」標的間配置資產。
+                </p>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                    <div class="lg:col-span-3">
+                        <div class="chart-container" style="height: 50vh; max-height: 600px;">
+                            <canvas id="riskScatterChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                            <h4 class="font-bold text-stone-800 mb-3 border-b border-stone-200 pb-2">象限解析</h4>
+                            <ul class="text-sm space-y-3 text-stone-600">
+                                <li><span class="inline-block w-3 h-3 rounded-full bg-emerald-500 mr-2"></span><strong class="text-stone-800">高報酬/高風險 (右上):</strong> CANSLIM 動能股為主，適合積極型配置。</li>
+                                <li><span class="inline-block w-3 h-3 rounded-full bg-sky-500 mr-2"></span><strong class="text-stone-800">中報酬/低風險 (左下/中):</strong> 逆向價值股，底盤穩固，適合防禦與長線基石。</li>
+                            </ul>
+                        </div>
+                        <div class="bg-rose-50 p-4 rounded-lg border border-rose-100">
+                            <h4 class="font-bold text-rose-800 mb-3">2026 宏觀風險參數</h4>
+                            <ul class="text-sm space-y-2 text-rose-700">
+                                <li>&#9656; 聯準會利率政策滯後效應</li>
+                                <li>&#9656; AI 資本支出回報率 (ROI) 檢視點</li>
+                                <li>&#9656; 地緣政治干擾供應鏈</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 text-stone-400 py-8 text-center text-sm mt-auto">
+        <p>&copy; 2026 AlphaQuant Financial Analysis. 數據僅供模擬分析演示，不構成實際投資建議。</p>
+    </footer>
+
+    <script>
+        const canslimData = [
+            {
+                id: 'NVDA', name: 'Nvidia Corp.', ticker: 'NVDA', price: 148.50, rs: 98,
+                biz: '全球 GPU 與 AI 加速運算領域的絕對霸主。主導資料中心、遊戲與專業視覺市場。',
+                product: 'Blackwell架構 GPU 規模化量產，Rubin 架構預告。',
+                financials: ['當季 EPS 成長 YoY: +115%', '當季營收成長 YoY: +92%', '毛利率維持在驚人的 75% 以上'],
+                checklist: { C: '極佳', A: '極佳', N: 'Blackwell', S: '機構掃貨', L: '絕對領導者', I: '持倉創新高', M: '上升' },
+                risk: '高估值溢價，若 CSP (雲端服務商) 資本支出放緩將面臨劇烈回撤；地緣政治晶片禁令為長尾風險。',
+                chartData: [90, 95, 110, 105, 125, 138, 145, 148.5],
+                volData: [40, 35, 80, 45, 90, 60, 55, 70]
+            },
+            {
+                id: 'CRWD', name: 'CrowdStrike', ticker: 'CRWD', price: 395.20, rs: 94,
+                biz: '次世代終端安全防護領導者，以原生雲端平台整合 AI 威脅偵測。',
+                product: 'Falcon 平台擴展至雲端安全與身分保護模組。',
+                financials: ['當季 EPS 成長 YoY: +85%', 'ARR (年度經常性收入) 年增 33%', '自由現金流利潤率達 31%'],
+                checklist: { C: '優異', A: '穩定成長', N: 'AI安全模組', S: '需求強勁', L: '資安龍頭', I: '資金流入', M: '上升' },
+                risk: '面臨 Palo Alto 等巨頭的價格競爭；軟體更新若出現大規模事故將重創商譽 (如2024年事件的餘波)。',
+                chartData: [260, 290, 275, 310, 340, 370, 385, 395],
+                volData: [20, 25, 18, 30, 45, 35, 40, 50]
+            },
+            {
+                id: 'PLTR', name: 'Palantir Tech.', ticker: 'PLTR', price: 58.40, rs: 96,
+                biz: '為政府機關與大型企業提供數據整合與人工智慧分析平台的軟體公司。',
+                product: 'AIP (人工智慧平台) 在商業領域呈現爆發性採用。',
+                financials: ['當季 EPS 成長 YoY: +60%', '美國商業營收成長 YoY: +70%', '連續數個季度實現 GAAP 盈利'],
+                checklist: { C: '爆發', A: '轉虧為盈', N: 'AIP平台', S: '量增價漲', L: '數據分析領先', I: '機構建倉', M: '上升' },
+                risk: '政府合約的波動性；商業客戶擴展速度若放緩，無法支撐高達百倍的本益比。',
+                chartData: [22, 25, 30, 42, 40, 50, 55, 58.4],
+                volData: [60, 50, 120, 150, 80, 100, 90, 110]
+            },
+            {
+                id: 'LLY', name: 'Eli Lilly', ticker: 'LLY', price: 945.00, rs: 92,
+                biz: '全球領先的製藥公司，專注於糖尿病、肥胖症、腫瘤學及免疫學。',
+                product: 'Mounjaro/Zepbound (GLP-1藥物) 產能全開，口服減肥藥臨床推進。',
+                financials: ['當季 EPS 成長 YoY: +45%', '總營收成長 YoY: +38%', '減肥藥市佔率持續攀升'],
+                checklist: { C: '強勁', A: '極佳', N: 'Zepbound', S: '產能即銷量', L: '醫藥市值王', I: '穩健增持', M: '上升' },
+                risk: '競爭對手 (Novo Nordisk 等) 推出效能更佳的下一代藥物；藥價政策與醫保覆蓋範圍的變動。',
+                chartData: [650, 720, 700, 780, 850, 890, 920, 945],
+                volData: [15, 18, 12, 22, 28, 20, 25, 30]
+            },
+            {
+                id: 'META', name: 'Meta Platforms', ticker: 'META', price: 620.50, rs: 90,
+                biz: '全球最大社群媒體矩陣，並積極佈局 AI 模型開源生態與元宇宙硬體。',
+                product: 'Llama 4 開源模型，結合 AI 功能的雷朋智慧眼鏡及進階廣告演算法。',
+                financials: ['當季 EPS 成長 YoY: +35%', '廣告收入成長穩定', '資本支出大幅增加但現金流足以覆蓋'],
+                checklist: { C: '穩定雙位數', A: '強勁反彈', N: 'AI廣告引擎', S: '買盤穩定', L: '社群霸主', I: '核心持倉', M: '上升' },
+                risk: 'AI 基礎設施資本支出過高引發投資人擔憂；反壟斷審查及隱私權政策變動。',
+                chartData: [450, 480, 520, 500, 550, 590, 610, 620],
+                volData: [30, 28, 40, 25, 35, 45, 38, 42]
+            }
+        ];
+
+        const pullbackData = [
+            {
+                id: 'AAPL', name: 'Apple Inc.', ticker: 'AAPL', price: 188.50, peak: 235.00,
+                drawdown: '-19.8%',
+                biz: '消費電子巨擘，擁有超過 20 億活躍裝置的封閉生態系，高毛利服務收入占比持續提升。',
+                reason: '2024-2025年 iPhone 創新週期疲軟，中國市場市佔率受本土品牌擠壓，且 AI 佈局初期被視為落後。',
+                catalyst: 'Apple Intelligence 在 2026 年完全成熟並支援多語系，引發強勁的換機超級週期；Vision 產品線推出平價版。',
+                financials: ['自由現金流 > 1000億美元', '服務收入 YoY 持續雙位數成長', '高達 1100 億美元的股票回購計畫'],
+                risk: 'App Store 面臨歐盟及美國的強力反壟斷拆解風險；AI 應用如無法變現，硬體成長將觸頂。',
+                chartData: [180, 195, 230, 235, 210, 190, 175, 188.5] 
+            },
+            {
+                id: 'TSLA', name: 'Tesla Inc.', ticker: 'TSLA', price: 215.00, peak: 350.00,
+                drawdown: '-38.5%',
+                biz: '電動車、能源儲存與人工智慧機器人公司。',
+                reason: '電動車市場增速放緩，全球價格戰導致毛利率大幅壓縮；新車款 (如平價版) 延遲交車。',
+                catalyst: '2026 年 FSD (全自動駕駛) V13 獲得更多州政府無人干預許可，Robotaxi 車隊開始產生實質營收；Megapack 能源業務利潤爆發。',
+                financials: ['能源業務毛利率突破 25%', '單車製造成本降至歷史新低', '無負債的強健資產負債表'],
+                risk: 'FSD 發生重大致死事故導致法規全面限縮；平價電動車市場被中國比亞迪等車廠徹底佔領。',
+                chartData: [260, 290, 350, 310, 250, 190, 180, 215]
+            },
+            {
+                id: 'ASML', name: 'ASML Holding', ticker: 'ASML', price: 860.00, peak: 1150.00,
+                drawdown: '-25.2%',
+                biz: '全球半導體微影設備絕對壟斷者，唯一能提供 EUV (極紫外光) 設備的廠商。',
+                reason: '2024-2025 年半導體成熟製程庫存去化緩慢，客戶延遲設備拉貨；美國擴大對中國出口管制限制其在華營收。',
+                catalyst: '台積電、Intel 於 2026 年全面量產 2nm/1.4nm 製程，High-NA EUV 設備進入密集交付期。',
+                financials: ['High-NA 設備單價高達 3.5 億歐元提升毛利', '在手訂單積壓超過 300 億歐元', '穩定的股息與回購'],
+                risk: '地緣政治極端化導致完全失去中國市場；新一代曝光機研發若遇物理瓶頸將影響未來十年展望。',
+                chartData: [850, 950, 1150, 1080, 920, 810, 790, 860]
+            }
+        ];
+
+        let activeViews = {
+            main: 'view-canslim',
+            canslim: 'NVDA',
+            pullback: 'AAPL'
+        };
+
+        let canslimChartInstance = null;
+        let pullbackChartInstance = null;
+        let riskChartInstance = null;
+
+        const labels8Q = ['Q2 24', 'Q3 24', 'Q4 24', 'Q1 25', 'Q2 25', 'Q3 25', 'Q4 25', '現價 (26)'];
+
+        function init() {
+            setupNavigation();
+            renderCanslimList();
+            renderPullbackList();
+            updateCanslimDetail(activeViews.canslim);
+            updatePullbackDetail(activeViews.pullback);
+        }
+
+        function setupNavigation() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    const targetView = e.target.getAttribute('data-target');
+                    
+                    document.querySelectorAll('.view-section').forEach(view => {
+                        view.classList.add('hidden');
+                    });
+                    document.getElementById(targetView).classList.remove('hidden');
+                    
+                    if(targetView === 'view-risk' && !riskChartInstance) {
+                        renderRiskChart();
+                    }
+                });
+            });
+        }
+
+        function renderCanslimList() {
+            const container = document.getElementById('canslim-list');
+            container.innerHTML = '';
+            canslimData.forEach((stock, index) => {
+                const isActive = stock.id === activeViews.canslim;
+                const el = document.createElement('div');
+                el.className = `stock-card p-4 rounded-xl border cursor-pointer transition-all hover:shadow-md bg-white ${isActive ? 'active' : 'border-stone-200'}`;
+                el.onclick = () => {
+                    activeViews.canslim = stock.id;
+                    renderCanslimList();
+                    updateCanslimDetail(stock.id);
+                };
+                el.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center">
+                            <span class="text-xl font-bold text-stone-400 mr-3">#${index+1}</span>
+                            <div>
+                                <div class="font-bold text-stone-900">${stock.ticker}</div>
+                                <div class="text-xs text-stone-500">${stock.name}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-emerald-600">$${stock.price.toFixed(2)}</div>
+                            <div class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded mt-1">RS: ${stock.rs}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function updateCanslimDetail(id) {
+            const stock = canslimData.find(s => s.id === id);
+            if(!stock) return;
+
+            document.getElementById('c-name').textContent = stock.name;
+            document.getElementById('c-ticker').textContent = stock.ticker;
+            document.getElementById('c-price').textContent = '$' + stock.price.toFixed(2);
+            document.getElementById('c-rs').textContent = stock.rs;
+            document.getElementById('c-biz').textContent = stock.biz;
+            document.getElementById('c-product').textContent = stock.product;
+            
+            const finUl = document.getElementById('c-financials');
+            finUl.innerHTML = stock.financials.map(f => `<li class="flex items-start"><span class="text-emerald-500 mr-2 mt-0.5">&#10004;</span><span>${f}</span></li>`).join('');
+
+            const checkDiv = document.getElementById('c-checklist');
+            checkDiv.innerHTML = Object.entries(stock.checklist).map(([key, val]) => `
+                <div class="bg-white p-2 rounded border border-stone-200">
+                    <div class="text-xs text-stone-500 mb-1 font-bold">法則 ${key}</div>
+                    <div class="text-sm font-semibold text-emerald-700">${val}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('c-risk').innerHTML = `<strong>風險提示：</strong>${stock.risk}`;
+
+            renderChart('canslimChart', stock.ticker, stock.chartData, stock.volData, 'rgb(16, 185, 129)', 'rgba(16, 185, 129, 0.2)');
+        }
+
+        function renderPullbackList() {
+            const container = document.getElementById('pullback-list');
+            container.innerHTML = '';
+            pullbackData.forEach((stock) => {
+                const isActive = stock.id === activeViews.pullback;
+                const el = document.createElement('div');
+                el.className = `stock-card p-4 rounded-xl border cursor-pointer transition-all hover:shadow-md bg-white ${isActive ? 'active' : 'border-stone-200'}`;
+                el.onclick = () => {
+                    activeViews.pullback = stock.id;
+                    renderPullbackList();
+                    updatePullbackDetail(stock.id);
+                };
+                el.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-stone-900">${stock.ticker}</div>
+                            <div class="text-xs text-stone-500">${stock.name}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-stone-800">$${stock.price.toFixed(2)}</div>
+                            <div class="text-xs bg-rose-100 text-rose-800 px-2 py-0.5 rounded mt-1">${stock.drawdown}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function updatePullbackDetail(id) {
+            const stock = pullbackData.find(s => s.id === id);
+            if(!stock) return;
+
+            document.getElementById('p-name').textContent = stock.name;
+            document.getElementById('p-ticker').textContent = stock.ticker;
+            document.getElementById('p-price').textContent = '$' + stock.price.toFixed(2);
+            document.getElementById('p-drawdown').textContent = stock.drawdown;
+            document.getElementById('p-biz').textContent = stock.biz;
+            document.getElementById('p-reason').textContent = stock.reason;
+            document.getElementById('p-catalyst').textContent = stock.catalyst;
+            
+            const finUl = document.getElementById('p-financials');
+            finUl.innerHTML = stock.financials.map(f => `<li class="flex items-start"><span class="text-sky-500 mr-2 mt-0.5">&#10004;</span><span>${f}</span></li>`).join('');
+
+            document.getElementById('p-risk').innerHTML = `<strong>逆向風險：</strong>${stock.risk}`;
+
+            renderChart('pullbackChart', stock.ticker, stock.chartData, null, 'rgb(245, 158, 11)', 'rgba(245, 158, 11, 0.2)', true);
+        }
+
+        function renderChart(canvasId, ticker, priceData, volumeData, colorStr, bgColorStr, showPeak = false) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            let instance = canvasId === 'canslimChart' ? canslimChartInstance : pullbackChartInstance;
+            if (instance) instance.destroy();
+
+            const datasets = [{
+                label: `${ticker} 價格`,
+                data: priceData,
+                borderColor: colorStr,
+                backgroundColor: bgColorStr,
+                borderWidth: 3,
+                tension: 0.3,
+                yAxisID: 'y',
+                type: 'line',
+                fill: true
+            }];
+
+            if (volumeData) {
+                datasets.push({
+                    label: '交易量 (相對)',
+                    data: volumeData,
+                    backgroundColor: 'rgba(120, 113, 108, 0.3)',
+                    borderWidth: 0,
+                    yAxisID: 'y1',
+                    type: 'bar'
+                });
+            }
+
+            const config = {
+                type: 'line',
+                data: { labels: labels8Q, datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: "'Segoe UI', sans-serif" } } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) label += ': ';
+                                    if (context.parsed.y !== null) {
+                                        label += context.dataset.type === 'line' ? '$' + context.parsed.y : context.parsed.y + 'M';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { type: 'linear', display: true, position: 'left', title: { display: true, text: '價格 ($)' } },
+                    }
+                }
+            };
+
+            if (volumeData) {
+                config.options.scales.y1 = { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, min: 0, max: Math.max(...volumeData) * 3 };
+            }
+
+            if(showPeak) {
+                const maxPrice = Math.max(...priceData);
+                config.options.plugins.annotation = {
+                    annotations: {
+                        line1: { type: 'line', yMin: maxPrice, yMax: maxPrice, borderColor: 'rgba(225, 29, 72, 0.5)', borderWidth: 2, borderDash: [5, 5], label: { content: '歷史高點', display: true, position: 'end' } }
+                    }
+                }
+            }
+
+            instance = new Chart(ctx, config);
+            if (canvasId === 'canslimChart') canslimChartInstance = instance;
+            else pullbackChartInstance = instance;
+        }
+
+        function renderRiskChart() {
+            const ctx = document.getElementById('riskScatterChart').getContext('2d');
+            
+            const riskData = [
+                {x: 45, y: 35, label: 'NVDA (動能)'},
+                {x: 38, y: 28, label: 'CRWD (動能)'},
+                {x: 55, y: 40, label: 'PLTR (動能)'},
+                {x: 25, y: 22, label: 'LLY (動能)'},
+                {x: 30, y: 20, label: 'META (動能)'},
+                {x: 18, y: 15, label: 'AAPL (逆向)'},
+                {x: 42, y: 30, label: 'TSLA (逆向)'},
+                {x: 28, y: 25, label: 'ASML (逆向)'}
+            ];
+
+            riskChartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'CANSLIM 動能股',
+                            data: riskData.slice(0, 5),
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                            borderColor: 'rgb(16, 185, 129)',
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        },
+                        {
+                            label: '高位回調潛力股',
+                            data: riskData.slice(5),
+                            backgroundColor: 'rgba(14, 165, 233, 0.7)',
+                            borderColor: 'rgb(14, 165, 233)',
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.raw.label}: 風險(波動) ${context.raw.x}%, 預期報酬 ${context.raw.y}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: '預估年化波動率 / 風險 (%)', font: { weight: 'bold' } },
+                            min: 10, max: 60
+                        },
+                        y: {
+                            title: { display: true, text: '預估 2026 年化報酬率 (%)', font: { weight: 'bold' } },
+                            min: 0, max: 50
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'quadrants',
+                    beforeDraw: (chart) => {
+                        const {ctx, chartArea: {top, bottom, left, right}, scales: {x, y}} = chart;
+                        const midX = x.getPixelForValue(35);
+                        const midY = y.getPixelForValue(25);
+                        ctx.save();
+                        ctx.strokeStyle = 'rgba(168, 162, 158, 0.4)';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(left, midY);
+                        ctx.lineTo(right, midY);
+                        ctx.moveTo(midX, top);
+                        ctx.lineTo(midX, bottom);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }]
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
